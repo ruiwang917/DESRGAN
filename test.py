@@ -1,4 +1,4 @@
-import RRDBNet_arch as arch
+from models import generator as arch
 import argparse
 import glob
 from os import mkdir
@@ -9,7 +9,6 @@ import numpy as np
 import torch
 import xarray as xr
 from torch.autograd import Variable
-from tqdm import tqdm
 
 import torch.nn as nn
 
