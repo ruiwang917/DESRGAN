@@ -14,8 +14,8 @@ class ACCESS_AWAP_GAN(Dataset):
                  hr_transform=None, shuffle=True):
         print("=> ACCESS_S1 & AWAP loading")
         print("=> from " + start_date.strftime("%Y/%m/%d") + " to " + end_date.strftime("%Y/%m/%d") + "")
-        self.file_ACCESS_dir = "../../access/"
-        self.file_AWAP_dir = "../../awap"
+        self.file_ACCESS_dir = "./access/"
+        self.file_AWAP_dir = "./awap/"
 
         # self.regin = regin
         self.start_date = start_date
@@ -30,6 +30,8 @@ class ACCESS_AWAP_GAN(Dataset):
 
         self.dates = date_range(start_date, end_date)
 
+        print(self.file_ACCESS_dir)
+        print(os.listdir(self.file_ACCESS_dir))
         self.filename_list = self.get_filename_with_time_order(self.file_ACCESS_dir)
         if not os.path.exists(self.file_ACCESS_dir):
             print(self.file_ACCESS_dir)
@@ -61,7 +63,7 @@ class ACCESS_AWAP_GAN(Dataset):
         for en in self.ensemble:
             for date in self.dates:
                 access_path = rootdir + en + "/da_pr_" + date.strftime("%Y%m%d") + "_" + en + ".nc"
-                print(access_path)
+                # print(access_path)
                 if os.path.exists(access_path):
                     print("exist: "+access_path)
                     for i in range(self.leading_time_we_use):

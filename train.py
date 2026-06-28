@@ -27,19 +27,29 @@ import cv2
 
 best_avg_rmses = 1
 
+### Device setup ###
+# Picks CUDA if available (Linux/NVIDIA), MPS if on Apple Silicon, else CPU.
+if torch.cuda.is_available():
+    device = torch.device("cuda:0")
+elif torch.backends.mps.is_available():
+    device = torch.device("mps")
+else:
+    device = torch.device("cpu")
+print("===> Using device: {}".format(device))
+
 
 ### Generator ###
 ## ESRGAN for x8
 from models import generator
 
-model_G = generator.RRDBNetx4x2(1, 1, 64, 23, gc=32).cuda()
+model_G = generator.RRDBNetx4x2(1, 1, 64, 23, gc=32).to(device)
 
-if torch.cuda.device_count() > 1:
+if torch.cuda.is_available() and torch.cuda.device_count() > 1:
     write_log("!!!Let's use" + str(torch.cuda.device_count()) + "GPUs!", config.VERSION)
     model_G = nn.DataParallel(model_G, range(torch.cuda.device_count()))
 
 
-model_D = UnetD().cuda()
+model_D = UnetD().to(device)
 
 ## Optimizers
 params_G = list(filter(lambda p: p.requires_grad, model_G.parameters()))
@@ -50,7 +60,7 @@ opt_D = optim.Adam(params_D, lr=config.LR_D)
 
 ## Load saved params
 if config.START_ITER > 0:
-    lm = torch.load('{}/checkpoint/v{}/model_G_i{:06d}.pth'.format(config.EXP_NAME, str(config.VERSION), config.START_ITER))
+    lm = torch.load('{}/checkpoint/v{}/model_G_i{:06d}.pth'.format(config.EXP_NAME, str(config.VERSION), config.START_ITER), map_location=device)
     model_G.load_state_dict(lm.state_dict(), strict=True)
 
 lr_transforms = transforms.Compose([
@@ -68,7 +78,6 @@ train_data, val_data = random_split(data_set, [int(len(data_set) * 0.8), len(dat
 #######################################################################
 train_dataloders = DataLoader(train_data, batch_size=config.NB_BATCH, shuffle=True, num_workers=config.NB_THREADS)
 val_dataloders = DataLoader(val_data, batch_size=config.NB_BATCH, shuffle=True, num_workers=config.NB_THREADS)
-device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
 ## Prepare directories
 if not isdir('{}'.format(config.EXP_NAME)):
@@ -112,8 +121,8 @@ for itera in range(config.NB_Iteration):
         ## TRAIN D
         st = time.time()
 
-        batch_L = Variable(lr).cuda()
-        batch_H = Variable(hr).cuda()
+        batch_L = Variable(lr).to(device)
+        batch_H = Variable(hr).to(device)
 
         dT += time.time() - st
 
@@ -183,8 +192,8 @@ for itera in range(config.NB_Iteration):
         ## TRAIN G
         st = time.time()
 
-        batch_H = Variable(hr).cuda()
-        batch_L = Variable(lr).cuda()
+        batch_H = Variable(hr).to(device)
+        batch_L = Variable(lr).to(device)
 
         batch_L = torch.clamp(batch_L, 0, 1)
 
@@ -260,8 +269,8 @@ for itera in range(config.NB_Iteration):
 
 
             # Data
-            # batch_H = Variable(torch.from_numpy(val_H)).cuda()
-            batch_L = Variable(torch.from_numpy(batch_L)).cuda()
+            # batch_H = Variable(torch.from_numpy(val_H)).to(device)
+            batch_L = Variable(torch.from_numpy(batch_L)).to(device)
             batch_L = torch.clamp(batch_L, 0., 1.)
             # batch_L = torch.clamp(torch.round(batch_L * 255) / 255.0, 0, 1)
 

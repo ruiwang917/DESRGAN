@@ -9,10 +9,10 @@ VERSION = "3"
 UPSCALE = 8         # upscaling factor
 
 # Hyperparameters
-NB_BATCH = 3        # mini-batch
+NB_BATCH = 1        # mini-batch
 NB_Iteration = 10
 PATCH_SIZE = 576    # Training patch size
-NB_THREADS = 4
+NB_THREADS = 0
 START_ITER = 0      # Set 0 for from scratch, else will load saved params and trains further
 
 # Learning Rates & Loss Weights
